@@ -5,6 +5,8 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "oracledb>=26.2.0",
+    "python-dotenv>=1.2.4",
     "requests>=2.34.2",
     "structlog>=26.1.0",
     "urllib3>=2.8.0",
