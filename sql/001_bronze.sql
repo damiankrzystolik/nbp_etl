@@ -1,5 +1,5 @@
 -- Warstwa bronze: surowa odpowiedź API NBP, bez zmian.
--- CLOB zachowuje tekst bajt w bajt; IS JSON odrzuca śmieci na wejściu.
+-- CLOB zachowuje tekst bajt w bajt - IS JSON odrzuca śmieci na wejściu.
 -- Wymaga Oracle 23ai (CREATE TABLE IF NOT EXISTS).
 CREATE TABLE IF NOT EXISTS nbp_bronze_raw (
     id              NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
