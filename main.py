@@ -1,5 +1,6 @@
 """Orkiestracja: pobierz dni z API i załaduj surowy JSON do bronze."""
 
+import argparse
 import sys
 from datetime import date, timedelta
 
@@ -17,19 +18,34 @@ log = structlog.get_logger()
 TABLE = "A"
 
 
-def daterange(start: date, end: date):
-    for n in range((end - start).days + 1):
-        yield start + timedelta(days=n)
+def positive_int(value: str) -> int:
+    n = int(value)
+    if n < 1:
+        raise argparse.ArgumentTypeError("musi być liczbą >= 1")
+    return n
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Pobiera kursy NBP i zapisuje je w bronze."
+    )
+    parser.add_argument(
+        "--days",
+        type=positive_int,
+        default=7,
+        help="ile dni pobrać, łącznie z dzisiejszym (domyślnie 7)",
+    )
+    return parser.parse_args()
 
 
-def main() -> int:
+def main(days: int) -> int:
     configure_logging()
-    end = date.today()
-    start = end - timedelta(days=6)
+    today = date.today()
+    # dzisiaj i days-1 dni wstecz (łącznie `days` dni), od najstarszego
+    dates = [today - timedelta(days=i) for i in range(days - 1, -1, -1)]
 
     failed: list[date] = []
     with connect() as conn, create_session() as session:
-        for day in daterange(start, end):
+        for day in dates:
             try:
                 raw = fetch_day(session, TABLE, day)
                 if raw is None:
@@ -51,4 +67,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    args = parse_args()
+    sys.exit(main(args.days))
