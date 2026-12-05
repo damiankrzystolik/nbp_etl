@@ -47,8 +47,8 @@ np. w konsoli DB Browser w PyCharmie, połączonej jako `system` z PDB.
    SELECT SYS_CONTEXT('USERENV', 'CON_NAME') FROM dual;  -- FREEPDB1
    -- jeśli nie: ALTER SESSION SET CONTAINER = FREEPDB1;
    ```
-2. Skopiuj `admin/create_user_example.sql` do `admin/create_user.sql`, wpisz własne
-   hasło i wykonaj skrypt. Plik `admin/create_user.sql` jest w `.gitignore`.
+2. Skopiuj `admin/create_user_example.sql`, wpisz własne
+   hasło i wykonaj skrypt.
    Użytkownik dostaje `CREATE SESSION/TABLE/VIEW/SEQUENCE/PROCEDURE` oraz
    `QUOTA UNLIMITED ON users`.
 
