@@ -1,14 +1,18 @@
-# ETL z API NBP
+# ELT z API NBP
 
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![Oracle](https://img.shields.io/badge/Oracle-23ai-F80000?logo=oracle&logoColor=white)
 ![uv](https://img.shields.io/badge/uv-package%20manager-DE5FE9)
 ![ruff](https://img.shields.io/badge/lint-ruff-D7FF64)
 
-Pipeline ETL, który pobiera kursy walut z [API Narodowego Banku Polskiego](https://api.nbp.pl/)
+Pipeline **ELT**, który pobiera kursy walut z [API Narodowego Banku Polskiego](https://api.nbp.pl/)
 i ładuje je do Oracle według **architektury medalionowej**: dane przechodzą przez
 kolejne warstwy, od surowych (bronze), przez oczyszczone (silver), do gotowych
 do analizy (gold).
+
+Dlaczego ELT, a nie ETL: dane trafiają do bazy **bez żadnej transformacji**, w takiej
+postaci, w jakiej zwróciło je API. Transformacje (parsowanie JSON, model wymiarowy)
+dzieją się dopiero w bazie, między warstwami bronze → silver → gold.
 
 Projekt edukacyjny, w którym przenoszę teorię hurtowni danych ze studiów do praktyki.
 
@@ -25,13 +29,14 @@ Projekt edukacyjny, w którym przenoszę teorię hurtowni danych ze studiów do 
 ## Jak to działa
 
 ```
-API NBP  ->  nbp/api.py  ->  nbp/bronze.py  ->  Oracle: nbp_bronze_raw
- (HTTP)      (extract)        (load, MERGE)       (CLOB + IS JSON)
+API NBP  ->  nbp/api.py  ->  nbp/bronze.py  ->  Oracle: nbp_bronze_raw  ->  silver -> gold
+ (HTTP)      (extract)        (load, MERGE)       (CLOB + IS JSON)          (transform, w planach)
 ```
 
 - **Extract:** jedno zapytanie HTTP na dzień, odpowiedź zapisywana jako surowy tekst.
 - **Load:** `MERGE` po `(table_type, request_date)`, więc ponowne uruchomienie
   jest bezpieczne, a korekty NBP wykrywa hash SHA-256 treści.
+- **Transform:** dopiero w bazie, przy budowie warstw silver i gold (w planach).
 - **Odporność:** dni bez publikacji (404) są pomijane, a błąd jednego dnia
   nie przerywa pozostałych.
 
