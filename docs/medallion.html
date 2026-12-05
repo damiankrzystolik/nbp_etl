@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 675px; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 56px 64px;
+    display: flex; flex-direction: column;
+  }
+  h1 { font-size: 40px; font-weight: 700; letter-spacing: -0.5px; color: #f8fafc; }
+  .sub { font-size: 20px; color: #94a3b8; margin-top: 8px; }
+  .flow {
+    flex: 1; display: flex; align-items: center; justify-content: space-between;
+    margin-top: 24px;
+  }
+  .box {
+    width: 192px; height: 250px; border-radius: 16px;
+    padding: 22px 18px; display: flex; flex-direction: column;
+    background: #1e293b; border: 2px solid #334155;
+  }
+  .box .icon { font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .box .name { font-size: 22px; font-weight: 700; margin-top: 10px; color: #f8fafc; }
+  .box .desc { font-size: 15px; color: #94a3b8; margin-top: 8px; line-height: 1.35; flex: 1; }
+  .tag {
+    align-self: flex-start; font-size: 13px; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .done { background: #14532d; color: #86efac; }
+  .plan { background: #334155; color: #94a3b8; }
+
+  .src .icon { color: #60a5fa; }
+  .py .icon { color: #facc15; }
+  .bronze { border-color: #cd7f32; background: linear-gradient(160deg, #3b2614, #1e293b 70%); }
+  .bronze .icon { color: #e3a066; }
+  .silver, .gold { opacity: 0.55; border-style: dashed; }
+  .silver .icon { color: #cbd5e1; }
+  .gold .icon { color: #eab308; }
+
+  .arrow { color: #64748b; font-size: 30px; width: 24px; text-align: center; }
+  .arrow.dim { opacity: 0.4; }
+
+  .foot {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 16px; color: #64748b; border-top: 1px solid #1e293b; padding-top: 18px;
+  }
+  .foot b { color: #94a3b8; font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>Kursy walut NBP → architektura medalionowa</h1>
+  <div class="sub">Mały projekt ETL: od surowych danych z API do danych gotowych do analizy</div>
+
+  <div class="flow">
+    <div class="box src">
+      <div class="icon">Źródło</div>
+      <div class="name">API NBP</div>
+      <div class="desc">tabela A kursów walut, JSON przez HTTP</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box py">
+      <div class="icon">Python</div>
+      <div class="name">Extract + Load</div>
+      <div class="desc">dzień po dniu, MERGE, hash <span style="white-space:nowrap">SHA-256</span></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box bronze">
+      <div class="icon">Bronze</div>
+      <div class="name">Surowe</div>
+      <div class="desc">JSON bez zmian w Oracle 23ai</div>
+      <span class="tag done">✓ gotowe</span>
+    </div>
+    <div class="arrow dim">→</div>
+    <div class="box silver">
+      <div class="icon">Silver</div>
+      <div class="name">Oczyszczone</div>
+      <div class="desc">kursy sparsowane do tabel</div>
+      <span class="tag plan">w planach</span>
+    </div>
+    <div class="arrow dim">→</div>
+    <div class="box gold">
+      <div class="icon">Gold</div>
+      <div class="name">Analityczne</div>
+      <div class="desc">wymiary, fakty, widoki</div>
+      <span class="tag plan">w planach</span>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><b>Python</b> · requests · <b>Oracle 23ai</b> · uv · structlog · ruff</span>
+    <span>krok 1 z 3</span>
+  </div>
+</body>
+</html>

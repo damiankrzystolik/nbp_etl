@@ -1,7 +1,7 @@
 [project]
 name = "nbp-etl"
 version = "0.1.0"
-description = "Add your description here"
+description = "ETL kursów walut z API NBP do Oracle w architekturze medalionowej"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

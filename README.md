@@ -1,12 +1,49 @@
 # nbp_etl
 
-ETL kursów walut z API NBP do Oracle. Na razie warstwa **bronze**: surowy JSON
-tabeli kursów (tabela A) trafia bez zmian do bazy.
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
+![Oracle](https://img.shields.io/badge/Oracle-23ai-F80000?logo=oracle&logoColor=white)
+![uv](https://img.shields.io/badge/uv-package%20manager-DE5FE9)
+![ruff](https://img.shields.io/badge/lint-ruff-D7FF64)
+
+Pipeline ETL, który pobiera kursy walut z [API Narodowego Banku Polskiego](https://api.nbp.pl/)
+i ładuje je do Oracle według **architektury medalionowej**: dane przechodzą przez
+kolejne warstwy, od surowych (bronze), przez oczyszczone (silver), do gotowych
+do analizy (gold).
+
+Projekt edukacyjny, w którym przenoszę teorię hurtowni danych ze studiów do praktyki.
+
+![Architektura medalionowa projektu](docs/medallion.png)
+
+## Status
+
+| Warstwa    | Zawartość                                            | Status       |
+|------------|------------------------------------------------------|--------------|
+| **Bronze** | surowy JSON tabeli A, bez zmian (`nbp_bronze_raw`)   | ✅ gotowe    |
+| **Silver** | kursy sparsowane do tabel (nagłówek + pozycje)       | 🔜 w planach |
+| **Gold**   | model wymiarowy: wymiary, fakty, widoki analityczne  | 🔜 w planach |
+
+## Jak to działa
 
 ```
 API NBP  ->  nbp/api.py  ->  nbp/bronze.py  ->  Oracle: nbp_bronze_raw
  (HTTP)      (extract)        (load, MERGE)       (CLOB + IS JSON)
 ```
+
+- **Extract:** jedno zapytanie HTTP na dzień, odpowiedź zapisywana jako surowy tekst.
+- **Load:** `MERGE` po `(table_type, request_date)`, więc ponowne uruchomienie
+  jest bezpieczne, a korekty NBP wykrywa hash SHA-256 treści.
+- **Odporność:** dni bez publikacji (404) są pomijane, a błąd jednego dnia
+  nie przerywa pozostałych.
+
+## Spis treści
+
+- [Wymagania](#wymagania)
+- [Struktura](#struktura)
+- [Konfiguracja](#konfiguracja)
+- [Uruchomienie](#uruchomienie)
+- [Tabela `nbp_bronze_raw`](#tabela-nbp_bronze_raw)
+- [Rozwiązywanie problemów](#rozwiązywanie-problemów)
+- [Plan](#plan)
 
 ## Wymagania
 
@@ -83,8 +120,18 @@ uv run python init_db.py   # tworzy nbp_bronze_raw (bezpieczne do powtórzenia)
 uv run python main.py
 ```
 
-Pobiera tabelę A z ostatnich 7 dni (łącznie z dziś), po jednym zapytaniu na dzień,
-i ładuje każdy dzień do bazy z osobnym `commit`.
+Pobiera tabelę A z ostatnich N dni (domyślnie 7, łącznie z dziś), po jednym
+zapytaniu na dzień, i ładuje każdy dzień do bazy z osobnym `commit`.
+
+Liczbę dni (łącznie z dzisiejszym) ustawisz opcją `--days`, np. ostatnie 30 dni:
+
+```bash
+uv run python main.py --days 30
+```
+
+Wartość musi być liczbą całkowitą >= 1, inaczej skrypt od razu kończy się błędem.
+Skrypt pyta API o każdy dzień osobno, więc ograniczenie zakresu pojedynczego
+zapytania do NBP nie ma znaczenia.
 
 - **Dni bez publikacji** (weekendy, święta): API zwraca 404. To normalna sytuacja,
   dzień jest pomijany (`no_data` w logu).
@@ -141,5 +188,7 @@ uv run ruff format --check .
 
 ## Plan
 
-- Warstwa **silver**: parsowanie JSON do tabel `nbp_rate_table` i `nbp_rate`
-  (nagłówek + kursy), `sql/002_silver.sql` i `nbp/silver.py`.
+- [x] Warstwa **bronze**: surowy JSON z API w `nbp_bronze_raw`
+- [ ] Warstwa **silver**: parsowanie JSON do tabel `nbp_rate_table` i `nbp_rate`
+  (nagłówek + kursy), `sql/002_silver.sql` i `nbp/silver.py`
+- [ ] Warstwa **gold**: model wymiarowy (schemat gwiazdy) i widoki analityczne
