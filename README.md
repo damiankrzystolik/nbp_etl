@@ -1,4 +1,4 @@
-# nbp_etl
+# ETL z API NBP
 
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![Oracle](https://img.shields.io/badge/Oracle-23ai-F80000?logo=oracle&logoColor=white)
@@ -188,7 +188,5 @@ uv run ruff format --check .
 
 ## Plan
 
-- [x] Warstwa **bronze**: surowy JSON z API w `nbp_bronze_raw`
-- [ ] Warstwa **silver**: parsowanie JSON do tabel `nbp_rate_table` i `nbp_rate`
-  (nagłówek + kursy), `sql/002_silver.sql` i `nbp/silver.py`
-- [ ] Warstwa **gold**: model wymiarowy (schemat gwiazdy) i widoki analityczne
+- Warstwa **silver**: parsowanie JSON do tabel `nbp_rate_table` i `nbp_rate`
+  (nagłówek + kursy), `sql/002_silver.sql` i `nbp/silver.py`.
