@@ -24,6 +24,7 @@ def positive_int(value: str) -> int:
         raise argparse.ArgumentTypeError("musi być liczbą >= 1")
     return n
 
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Pobiera kursy NBP i zapisuje je w bronze."
