@@ -184,9 +184,12 @@ SELECT owner, table_name FROM dba_tables WHERE owner = 'NBP_APP';
 
 Pomyłkowo utworzonego użytkownika usuniesz jako `system`: `DROP USER nazwa CASCADE;`.
 
-## Lint
+## Testy i lint
+
+Testy nie wymagają sieci ani bazy (API i Oracle są mockowane):
 
 ```bash
+uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 ```
