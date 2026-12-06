@@ -5,6 +5,8 @@ description = "ELT kursów walut z API NBP do Oracle w architekturze medalionowe
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "dbt-core>=1.12.8",
+    "dbt-oracle>=1.12.0",
     "oracledb>=26.2.0",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",

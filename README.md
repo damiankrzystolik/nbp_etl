@@ -23,20 +23,21 @@ Projekt edukacyjny, w którym przenoszę teorię hurtowni danych ze studiów do 
 | Warstwa    | Zawartość                                            | Status       |
 |------------|------------------------------------------------------|--------------|
 | **Bronze** | surowy JSON tabeli A, bez zmian (`nbp_bronze_raw`)   | ✅ gotowe    |
-| **Silver** | kursy sparsowane do tabel (nagłówek + pozycje)       | 🔜 w planach |
+| **Silver** | kursy sparsowane do tabel (nagłówek + pozycje), dbt | 🚧 w trakcie |
 | **Gold**   | model wymiarowy: wymiary, fakty, widoki analityczne  | 🔜 w planach |
 
 ## Jak to działa
 
 ```
-API NBP  ->  nbp/api.py  ->  nbp/bronze.py  ->  Oracle: nbp_bronze_raw  ->  silver -> gold
- (HTTP)      (extract)        (load, MERGE)       (CLOB + IS JSON)          (transform, w planach)
+API NBP  ->  nbp/api.py  ->  nbp/bronze.py  ->  Oracle: nbp_bronze_raw  ->  dbt: silver -> gold
+ (HTTP)      (extract)        (load, MERGE)       (CLOB + IS JSON)          (transform, SQL w bazie)
 ```
 
 - **Extract:** jedno zapytanie HTTP na dzień, odpowiedź zapisywana jako surowy tekst.
 - **Load:** `MERGE` po `(table_type, request_date)`, więc ponowne uruchomienie
   jest bezpieczne, a korekty NBP wykrywa hash SHA-256 treści.
-- **Transform:** dopiero w bazie, przy budowie warstw silver i gold (w planach).
+- **Transform:** dopiero w bazie, przez [dbt](https://docs.getdbt.com/) (`dbt_nbp/`).
+  Python odpowiada za E i L, dbt tylko za T.
 - **Odporność:** dni bez publikacji (404) są pomijane, a błąd jednego dnia
   nie przerywa pozostałych.
 
@@ -46,6 +47,7 @@ API NBP  ->  nbp/api.py  ->  nbp/bronze.py  ->  Oracle: nbp_bronze_raw  ->  silv
 - [Struktura](#struktura)
 - [Konfiguracja](#konfiguracja)
 - [Uruchomienie](#uruchomienie)
+- [Transformacje (dbt)](#transformacje-dbt)
 - [Tabela `nbp_bronze_raw`](#tabela-nbp_bronze_raw)
 - [Rozwiązywanie problemów](#rozwiązywanie-problemów)
 - [Plan](#plan)
@@ -70,12 +72,18 @@ nbp_etl/
     bronze.py                # upsert(): MERGE do bronze
     db.py                    # connect(), apply_sql_file()
     logging_setup.py         # konfiguracja structlog
+  dbt_nbp/                   # projekt dbt: transformacje bronze -> silver -> gold
+    dbt_project.yml          # ustawienia projektu dbt
+    models/silver/
+      silver.yml             # deklaracja źródła (bronze), freshness, testy
+      silver_rate.sql        # model kursów (w trakcie)
   init_db.py                 # wykonuje pliki z sql/ po kolei
   main.py                    # orkiestracja: fetch -> upsert -> commit, dzień po dniu
   .env.example               # wzór konfiguracji połączenia
 ```
 
 Zasada podziału: `api.py` nie zna bazy, `bronze.py` nie zna HTTP, a `main.py` je łączy.
+Python kończy pracę na bronze; wszystko dalej to modele dbt.
 
 ## Konfiguracja
 
@@ -147,6 +155,55 @@ zapytania do NBP nie ma znaczenia.
   hash SHA-256 treści (NBP czasem koryguje tabele). Dla niezmienionych dni
   `changed=False`.
 
+## Transformacje (dbt)
+
+Warstwy silver i gold buduje [dbt](https://docs.getdbt.com/) z adapterem
+[`dbt-oracle`](https://github.com/oracle/dbt-oracle) (oba instalowane przez `uv sync`).
+Model to plik `.sql` z jednym `SELECT`; dbt sam tworzy z niego tabelę lub widok,
+pilnuje kolejności (`source()` / `ref()`) i uruchamia testy jakości danych.
+
+### Połączenie: `profiles.yml`
+
+Dane logowania dbt trzyma **poza repo**, w `~/.dbt/profiles.yml`
+(Windows: `%USERPROFILE%\.dbt\profiles.yml`), w profilu `dbt_nbp`.
+Hasła nie wpisuj wprost, użyj `env_var()`:
+
+```yaml
+dbt_nbp:
+  target: dev
+  outputs:
+    dev:
+      type: oracle
+      user: "{{ env_var('DB_USER') }}"
+      pass: "{{ env_var('DB_PASS') }}"
+      protocol: tcp
+      host: localhost
+      port: 1521
+      service: FREEPDB1
+      schema: nbp_app
+      threads: 1
+```
+
+dbt **nie czyta** pliku `.env`: zmienne muszą być ustawione w powłoce,
+w której uruchamiasz `dbt`.
+
+W Oracle schemat = użytkownik, dlatego wszystkie warstwy leżą w schemacie `nbp_app`,
+a rozróżnia je prefiks nazwy (`silver_`, `gold_`).
+
+### Komendy
+
+Uruchamiane z katalogu `dbt_nbp/`:
+
+```bash
+uv run dbt debug              # test połączenia
+uv run dbt source freshness   # czy bronze jest świeże (loaded_at)
+uv run dbt build              # buduje modele i uruchamia testy
+uv run dbt docs generate      # dokumentacja
+uv run dbt docs serve         # podgląd w przeglądarce (z grafem zależności)
+```
+
+Pełny cykl: najpierw `main.py` (bronze), potem `dbt build` (silver, gold).
+
 ## Tabela `nbp_bronze_raw`
 
 | Kolumna          | Opis                                             |
@@ -181,6 +238,7 @@ SELECT owner, table_name FROM dba_tables WHERE owner = 'NBP_APP';
 | `ORA-01950: insufficient quota on tablespace USERS` | Brak przydziału miejsca: `ALTER USER nbp_app QUOTA UNLIMITED ON users;` jako `system`. Nazwę tablespace sprawdzisz w `dba_tablespaces`. |
 | `ORA-01031: insufficient privileges` przy `init_db.py` | Brakuje grantów dla `nbp_app` (patrz `admin/create_user_example.sql`). |
 | `KeyError: 'DB_USER'` | Brak `.env` lub zmiennej w nim. |
+| `Env var required but not provided: 'DB_USER'` (dbt) | dbt nie czyta `.env`. Ustaw zmienne w powłoce przed uruchomieniem `dbt`. |
 
 Pomyłkowo utworzonego użytkownika usuniesz jako `system`: `DROP USER nazwa CASCADE;`.
 
@@ -196,5 +254,8 @@ uv run ruff format --check .
 
 ## Plan
 
-- Warstwa **silver**: parsowanie JSON do tabel `nbp_rate_table` i `nbp_rate`
-  (nagłówek + kursy), `sql/002_silver.sql` i `nbp/silver.py`.
+- Warstwa **silver** w dbt: modele `silver_rate_table` (nagłówek) i `silver_rate`
+  (kursy, `JSON_TABLE` + `NESTED PATH`), testy jakości i dokumentacja.
+- Warstwa **gold**: model wymiarowy (wymiary, fakty, widoki analityczne).
+
+Szczegółowa lista kolejnych kroków: [ROADMAP.md](ROADMAP.md).
