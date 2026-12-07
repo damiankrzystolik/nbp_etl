@@ -1,15 +1,9 @@
-Welcome to your new dbt project!
+# dbt_nbp
 
-### Using the starter project
-
-Try running the following commands:
-- dbt run
-- dbt test
-
-
-### Resources:
-- Learn more about dbt [in the docs](https://docs.getdbt.com/docs/introduction)
-- Check out [Discourse](https://discourse.getdbt.com/) for commonly asked questions and answers
-- Join the [chat](https://community.getdbt.com/) on Slack for live discussions and support
-- Find [dbt events](https://events.getdbt.com) near you
-- Check out [the blog](https://blog.getdbt.com/) for the latest news on dbt's development and best practices
+Projekt dbt, który odpowiada za „T” w pipeline ELT: przekształca surowe dane z tabeli
+`nbp_bronze_raw` (ładowanej przez `main.py`) w warstwy silver i gold w Oracle.
+Modele leżą w `models/` (podfolder na warstwę), źródło bronze i testy jakości są
+zadeklarowane w plikach `.yml` obok modeli, a wszystkie obiekty powstają w schemacie
+`nbp_app` z prefiksem warstwy (`silver_`, `gold_`).
+Połączenie, komendy i konfigurację opisuje [README projektu](../README.md#transformacje-dbt),
+a naukę krok po kroku [tutorial dbt](../docs/dbt_tutorial.md).

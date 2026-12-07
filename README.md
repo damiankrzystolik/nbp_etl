@@ -76,7 +76,7 @@ nbp_etl/
     dbt_project.yml          # ustawienia projektu dbt
     models/silver/
       silver.yml             # deklaracja źródła (bronze), freshness, testy
-      silver_rate.sql        # model kursów (w trakcie)
+      silver_rate.sql        # pierwszy model silver (w trakcie): nagłówek tabeli NBP z JSON-a
   init_db.py                 # wykonuje pliki z sql/ po kolei
   main.py                    # orkiestracja: fetch -> upsert -> commit, dzień po dniu
   .env.example               # wzór konfiguracji połączenia
@@ -254,7 +254,7 @@ uv run ruff format --check .
 
 ## Plan
 
-- Warstwa **silver** w dbt: modele `silver_rate_table` (nagłówek) i `silver_rate`
+- Warstwa **silver** w dbt (w trakcie: źródło i konfiguracja gotowe, pierwszy model działa): modele `silver_rate_table` (nagłówek) i `silver_rate`
   (kursy, `JSON_TABLE` + `NESTED PATH`), testy jakości i dokumentacja.
 - Warstwa **gold**: model wymiarowy (wymiary, fakty, widoki analityczne).
 
